@@ -36,7 +36,7 @@ def main():
         ax.set_xticks([pd.Timestamp(d) for d in ("2021-01-01", "2021-07-01", "2022-01-01", "2022-07-01")],
                       ["Jan 21", "Jul 21", "Jan 22", "Jul 22"])
     axes[0, 0].text(pd.Timestamp("2022-01-01"), 545, "test year", color=MUTED, fontsize=9)
-    fig.suptitle("The model follows most prices, misses the 2022 peak, and fails in northern Norway",
+    fig.suptitle("The model follows most prices, underrates the 2022 peak and fails in northern Norway",
                  x=0.012, y=0.985, ha="left", fontsize=14, fontweight="semibold")
     fig.text(0.012, 0.912, "Monthly mean day-ahead price, EUR/MWh", color=MUTED)
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper right", bbox_to_anchor=(0.995, 0.945), ncols=2, frameon=False)

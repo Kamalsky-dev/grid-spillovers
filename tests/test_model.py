@@ -109,3 +109,15 @@ def test_weeks_cover_every_hour_once():
     parts = weeks(h)
     assert sum(len(p) for p in parts) == len(h) == 21864
     assert all(p[0].day_of_week == 0 for p in parts[1:])
+
+
+def test_oil_is_limited_like_coal():
+    d = small_case()
+    d["classes"].loc[len(d["classes"])] = ("B", "oil", 0, 900.0, 0.38)
+    d["month_high"]["B", "oil"], d["month_low"]["B", "oil"] = 30.0, 0.0
+    for free, most in ((False, 30.0), (True, 900.0)):
+        w = Week(d, HOURS, free_oil=free)
+        w.solve()
+        used = w.output()["plant"][4].max()
+        assert used <= most + 1e-6
+        assert (used > 30 + 1e-6) == free

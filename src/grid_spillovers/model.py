@@ -48,7 +48,7 @@ def plant_cost(d, hours, policy=None):
 class Week:
     """The linear program of one week. Columns are blocks of one variable per hour."""
 
-    def __init__(self, d, hours, limit_scale=1.0, fixed_hydro=False):
+    def __init__(self, d, hours, limit_scale=1.0, fixed_hydro=False, free_oil=False):
         self.d, self.hours, self.T = d, hours, len(hours)
         T, areas = self.T, d["areas"]
         month = hours.to_period("M")
@@ -69,7 +69,9 @@ class Week:
                 self.entries.append((row[area] * T + t, start + t, sign))
             return start + t
 
-        # Power plants. Coal and lignite: at most the month's highest observed output (outages, fuel shortage).
+        # Power plants. Coal, lignite and oil: at most the month's highest observed output (outages, fuel
+        # shortage, plants kept in reserve). free_oil=True is the model as first tested, without this for oil.
+        limited = ("coal", "lignite") if free_oil else ("coal", "lignite", "oil")
         # All fuels: at least the month's lowest observed output (heat supply and similar duties).
         cost, c = plant_cost(d, hours), d["classes"]
         for (area, fuel), group in c.groupby(["area", "fuel"], sort=False):
@@ -77,7 +79,7 @@ class Week:
             seen = (area, fuel) in d["month_high"]
             high = d["month_high"][area, fuel].reindex(month).to_numpy() if seen else np.zeros(T)
             least = d["month_low"][area, fuel].reindex(month).to_numpy() if seen else np.zeros(T)
-            share = np.minimum(1, high / total) if fuel in ("coal", "lignite") else np.ones(T)
+            share = np.minimum(1, high / total) if fuel in limited else np.ones(T)
             for i in group.index:
                 size = c.mw[i] * share
                 low = np.minimum(size, least)
