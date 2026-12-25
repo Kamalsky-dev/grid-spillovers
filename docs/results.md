@@ -15,7 +15,7 @@ The cap has an effect of at least 2 EUR/MWh in 27 of 33 countries. Albania, Bosn
 
 | Comparison | Share of the true effect left after the spillover | Typical distance of the full estimate from the truth |
 |---|---|---|
-| Direct neighbours | 46% | 57% |
+| Direct neighbours | 46% | 58% |
 | All other countries, equal weights | 79% | 49% |
 | Synthetic control, all countries | 43% | 57% |
 | **Synthetic control without neighbours (main)** | **68%** | **32%** |
