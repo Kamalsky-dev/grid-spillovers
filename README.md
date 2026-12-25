@@ -15,26 +15,28 @@ It simulates the European electricity market, hour by hour. In a simulation the 
 These are results for a simulated market, not for the real one. We did not find a study that does this, but our search was limited.
 
 ## Interactive page
+**[Open the interactive map](https://kamalsky-dev.github.io/grid-spillovers/)**
+
 Click a country to give it the gas price cap. The page shows where prices fall and how much of the effect each comparison finds.
 
-![The interactive page with the gas price cap in Germany and Luxembourg](docs/figures/page.png)
+[![The interactive page with the gas price cap in Germany and Luxembourg](docs/figures/page.png)](https://kamalsky-dev.github.io/grid-spillovers/)
 
-It is one file, [docs/index.html](docs/index.html), that loads nothing from the web. Download it and open it in a browser.
+It is one file, [docs/index.html](docs/index.html), that loads nothing from the web, so it also works offline.
 
 ## How it works
 1. **Market.** 47 price zones in 33 countries, January 2021 to June 2023. For every hour, a linear program finds the cheapest way to meet demand. The price is the cost of one more unit of power.
 2. **Policy.** One country at a time gets the gas price cap that Spain and Portugal had from June 2022. The change in its price is the true effect.
-3. **Comparison.** Four methods estimate the effect from prices alone: difference-in-differences and synthetic control, each with and without some countries.
+3. **Comparison.** Four methods estimate the effect from prices alone. Difference-in-differences compares the country with its direct neighbours, or with all other countries. Synthetic control compares it with a weighted mix of all other countries, or of all except the direct neighbours. The last one is our main method.
 4. **Error.** The gap between estimate and truth splits exactly into a spillover and an ordinary difference between countries.
 
 ## How far to trust it
-- The market model was tested once against real 2022 prices, with limits set in advance. It passed narrowly: a correlation of 0.704 (at least 0.70 was needed) and an error of 19.7% (at most 25%). One mistake found by the test was then corrected, and both versions are reported.
+- The market model was tested once against real 2022 prices, with thresholds set in advance. It passed narrowly: a correlation of 0.704 (at least 0.70 was needed) and an error of 19.7% (at most 25%). One mistake found by the test was then corrected, and both versions are reported.
 - It fails in northern Norway and northern Sweden, and the price peak of summer 2022 is too low.
 - The planned border limits are too generous, so the planned numbers exaggerate the spillover.
 - It is one policy in one unusual period.
 
 ## Read more
-| | |
+| Text | What is in it |
 |---|---|
 | [Results](docs/results.md) | All numbers, checks and limits |
 | [Model check](docs/model_check.md) | Simulated against real prices, with what goes wrong |

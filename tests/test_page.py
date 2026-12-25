@@ -58,7 +58,8 @@ def test_data_has_no_gaps(shown):
 def test_page_loads_nothing_from_the_web():
     assert TEMPLATE.count("/*DATA*/null") == 1
     addresses = set(re.findall(r"https?://[^\s\"'<)]+", TEMPLATE))
-    assert addresses == {"http://www.w3.org/2000/svg"}  # a name, not a download
+    # the first is a name and the second a link for the reader; neither is downloaded
+    assert addresses == {"http://www.w3.org/2000/svg", "https://github.com/Kamalsky-dev/grid-spillovers"}
     assert not re.search(r"<link|<script[^>]+src|@import|url\(|fetch\(", TEMPLATE)
 
 
