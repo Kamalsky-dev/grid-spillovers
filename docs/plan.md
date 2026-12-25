@@ -124,3 +124,16 @@ Written after downloading and inspecting the data, and before comparing any simu
 - The model fails in northern Norway and northern Sweden. The main result keeps both countries, as planned. An extra check (6) leaves both out, as countries with the policy and as comparison countries, and is reported next to the main result.
 
 **Change after the test (25 December 2026).** Oil plants are now limited to the month's highest observed output, like coal and lignite. Before, German oil plants replaced gas in summer 2022 and produced more than ten times their reported output. The change was made after seeing the 2022 comparison and before any policy run. The model with free oil plants becomes extra check 7. From here on the model is not changed any more.
+
+## Second additions of 25 December 2026
+Written before any policy run on real data.
+
+- **Countries:** 33, plus Spain and Portugal together. The runs without a policy have no cap anywhere, also not in Iberia.
+- **Neighbours:** countries joined by at least one line or sea cable in the model.
+- **Period before:** 1 January 2021 to 12 June 2022. The week in which the policy starts is left out, because the model solves it as one piece and the policy could change its first two days.
+- **Period after:** 1 July 2022 to 30 June 2023, as planned. All means are over hours, so weekly, daily or monthly data (check 5) only change the synthetic control weights.
+- **Average of other countries (E1, E2):** every country counts the same.
+- **Synthetic control (E3, E4):** weights are at least zero and add up to one, and minimise the squared distance to the price before the policy. No other variables are used.
+- **Connection (H1):** limits towards other countries, July 2022 to June 2023. Spain and Portugal together are not counted in the rank correlation, because each is already in it alone.
+- **Check 4:** the reaction to the price is built from small steps of demand around the demand and price without the policy. Prices below 10 EUR/MWh count as 10.
+- **Check 6** also leaves Norway and Sweden out of the averages and the synthetic controls.

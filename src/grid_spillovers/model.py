@@ -13,6 +13,8 @@ from .inputs import PUMP_EFFICIENCY, PUMP_HOURS, load_inputs
 
 SHORTAGE_COST = 4000.0  # EUR/MWh, the European price limit in 2022
 FLOW_COST = 0.1  # EUR/MWh, avoids pointless loops
+PRICE_BELOW = (1.0, 0.9, 0.8, 0.65, 0.5, 0.3)  # steps of the demand curve, relative to the reference price
+PRICE_ABOVE = (1.0, 1.1, 1.25, 1.5, 2.0)
 CAP_START = pd.Timestamp("2022-06-15")
 
 
@@ -48,7 +50,7 @@ def plant_cost(d, hours, policy=None):
 class Week:
     """The linear program of one week. Columns are blocks of one variable per hour."""
 
-    def __init__(self, d, hours, limit_scale=1.0, fixed_hydro=False, free_oil=False):
+    def __init__(self, d, hours, limit_scale=1.0, fixed_hydro=False, free_oil=False, elastic=None):
         self.d, self.hours, self.T = d, hours, len(hours)
         T, areas = self.T, d["areas"]
         month = hours.to_period("M")
@@ -110,6 +112,22 @@ class Week:
             self.rhs_low, self.rhs_up = np.append(self.rhs_low, np.zeros(T)), np.append(self.rhs_up, np.zeros(T))
             rows += T
 
+        # Extra check only: demand that reacts to the price. elastic = (elasticity, reference prices).
+        # Each step is a small amount of demand that is bought or given up at its own price.
+        if elastic:
+            strength, reference = elastic
+            for area in areas:
+                q = d["load"][area].loc[hours].to_numpy()
+                p0 = np.maximum(reference[area].to_numpy(), 10.0)
+                for side in (PRICE_BELOW, PRICE_ABOVE):
+                    for near, far in zip(side[:-1], side[1:]):
+                        amount = q * abs(far ** -strength - near ** -strength)
+                        value = p0 * np.sqrt(near * far)
+                        if far < near:
+                            block(("more", area, far), 0, amount, -value, area, -1.0)
+                        else:
+                            block(("less", area, far), 0, amount, value, area)
+
         for area in areas:
             block(("shortage", area), 0, np.inf, SHORTAGE_COST, area)
             block(("surplus", area), 0, np.inf, 0, area, -1.0)
@@ -155,7 +173,7 @@ class Week:
 
     def output(self):
         """Hourly value of every variable, one column per block."""
-        return pd.DataFrame(self.x.T, self.hours, pd.MultiIndex.from_tuples(self.names))
+        return pd.DataFrame(self.x.T, self.hours, pd.MultiIndex.from_tuples([n[:2] for n in self.names]))
 
 
 def weeks(hours):
@@ -171,6 +189,10 @@ def _one_week(job):
     if _data is None:
         _data = load_inputs()
     hours, policies, options, detail = job
+    options = dict(options)
+    strength = options.pop("elasticity", None)
+    if strength:
+        options["elastic"] = (strength, Week(_data, hours, **options).solve())
     w = Week(_data, hours, **options)
     prices = {name: w.solve(p) for name, p in policies.items()}
     return prices, (w.output() if detail else None)
