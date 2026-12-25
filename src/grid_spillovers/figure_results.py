@@ -5,15 +5,14 @@ Run after estimate.py: python -m grid_spillovers.figure_results
 import matplotlib
 
 matplotlib.use("Agg")
-import geopandas as gpd
 import matplotlib.patheffects as effects
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.patches import Patch
-from shapely.geometry import box
 
-from .inputs import RAW, ROOT, bus_area
-from .policy import PAIR, country
+from .inputs import ROOT
+from .policy import PAIR
+from .shapes import countries
 
 INK, MUTED, GRID, LAND = "#191919", "#666666", "#e4e4e4", "#ececec"
 BLUE, ORANGE = "#257de0", "#f47230"
@@ -30,20 +29,13 @@ MOVE = {"NO": (-250, -480), "SE": (-60, -330), "FI": (0, -180), "HR": (180, 78),
         "GR": (15, 25), "IT": (-60, 130), "DK": (-60, 0), "PT": (22, 0), "MK": (0, 0), "NL": (15, 0)}  # km
 
 
-def shapes():
-    x = gpd.read_file(RAW / "backcast" / "backcast-2022" / "regions.geojson")
-    x["country"] = x.name.map(bus_area()).map(country)
-    x = x.dissolve("country").to_crs(3035)
-    return x.clip(box(2.5e6, 1.35e6, 6.0e6, 5.4e6))
-
-
 def style():
     plt.rcParams.update({"font.family": "Segoe UI", "font.size": 10, "text.color": INK})
 
 
 def share_map(share, path):
     style()
-    x = shapes()
+    x = countries()
     color = {c: [s[1] for s in STEPS if v >= s[0]][-1] for c, v in share.items()}
     fig, ax = plt.subplots(figsize=(8.2, 9.3))
     x.plot(ax=ax, color=[color.get(c, LAND) for c in x.index], edgecolor="white", linewidth=0.9)

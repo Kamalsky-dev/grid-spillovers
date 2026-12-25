@@ -12,6 +12,7 @@ from .policy import FIRST_POLICY_WEEK, PAIR, SCENARIOS, country, groups
 
 AFTER = slice("2022-07-01", "2023-06-30")
 SMALLEST = 2.0  # EUR/MWh; countries with a smaller true effect are left out
+LIMITS = ["limits_x0.5", "limits_x0.75", "main", "limits_x1.5", "limits_x2"]  # five sizes of the border limits
 METHODS = {"E1": "Neighbours", "E2": "All others", "E3": "Synthetic control, all",
            "E4": "Synthetic control, no neighbours"}
 
@@ -130,13 +131,16 @@ def main():
     folder = ROOT / "results"
     out.drop(columns="weights").round(4).to_csv(folder / "estimates.csv", index=False, lineterminator="\n")
     summary(out).round(6).to_csv(folder / "summary.csv", index=False, lineterminator="\n")
-    w = out[(out.scenario == "main") & out.method.isin(["E3", "E4"])]
-    long = [(r.country, r.method, k, v) for r in w.itertuples() for k, v in r.weights.items() if v >= 0.001]
-    pd.DataFrame(long, columns=["country", "method", "compared_with", "weight"]).to_csv(
+    w = out[out.scenario.isin(LIMITS) & out.method.isin(["E3", "E4"])]
+    long = [(r.scenario, r.country, r.method, k, v) for r in w.itertuples() for k, v in r.weights.items() if v >= 0.001]
+    pd.DataFrame(long, columns=["scenario", "country", "method", "compared_with", "weight"]).to_csv(
         folder / "synthetic_weights.csv", index=False, lineterminator="\n")
-    prices = {p: country_prices(tables["main"][p], demand).loc[AFTER].mean() for p in tables["main"].columns.unique(0)}
-    effects = pd.DataFrame({p: prices[p] - prices["none"] for p in prices if p != "none"}).T
-    effects.round(3).to_csv(folder / "effects.csv", index_label="policy_in", lineterminator="\n")
+    parts = {}
+    for name in LIMITS:  # price change in every country (columns) from the policy in one country (rows)
+        t = tables[name]
+        prices = pd.DataFrame({p: country_prices(t[p], demand).loc[AFTER].mean() for p in t.columns.unique(0)}).T
+        parts[name] = prices.drop(index="none") - prices.loc["none"]
+    pd.concat(parts, names=["scenario", "policy_in"]).round(3).to_csv(folder / "effects.csv", lineterminator="\n")
     return out
 
 

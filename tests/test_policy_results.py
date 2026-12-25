@@ -55,12 +55,12 @@ def test_the_split_adds_up():
 
 
 def test_numbers_in_the_text():
-    effect = pd.read_csv(ROOT / "results" / "effects.csv", index_col=0)
+    effect = pd.read_csv(ROOT / "results" / "effects.csv", index_col=[0, 1]).loc["main"]
     assert effect.loc["DE_LU", ["DE_LU", "AT", "RO"]].round().tolist() == [-60, -52, -47]
     assert [round(100 * share(c, "limits_x0.75")) for c in ("RS", "RO", "FR")] == [31, 32, 56]
     assert (round(100 * share("RO")), round(100 * share("FR")), round(100 * share("ES+PT"))) == (5, 42, 96)
-    w = pd.read_csv(ROOT / "results" / "synthetic_weights.csv").set_index(["country", "method", "compared_with"]).weight
-    assert w["RO", "E4", "MK"] == pytest.approx(0.95, abs=0.005)
+    w = pd.read_csv(ROOT / "results" / "synthetic_weights.csv").set_index(["scenario", "country", "method", "compared_with"]).weight
+    assert w["main", "RO", "E4", "MK"] == pytest.approx(0.95, abs=0.005)
     m = E[(E.scenario == "main") & (E.method == "E4") & E.used & (E.country != "ES+PT")]
     assert spearmanr(m.fit_before, m.share)[0] == pytest.approx(0.58, abs=0.005)
     r = S.loc["main"]

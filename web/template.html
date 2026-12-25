@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policies cross borders: a simulated European power market</title>
+<meta name="description" content="Give one country a gas price cap and see where the effect spreads, and how much of it a comparison between countries finds.">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --muted: #666666; --line: #e2e2e2; --soft: #f1f1f1;
+  --blue: #257de0; --orange: #f47230; --grey: #a9a9a9; --none: #ececec; --edge: #ffffff;
+  --s0: #eef4fb; --s1: #cce3fd; --s2: #9dc8f7; --s3: #6aabf1; --s4: #338ced; --s5: #1b64be; --s6: #0e3d7e;
+  --on-light: #191919; --on-dark: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --muted: #9c9c9c; --line: #333333; --soft: #262626;
+    --blue: #338ced; --orange: #e76624; --grey: #7a7a7a; --none: #2b2b2b; --edge: #191919;
+    --s0: #20272f; --s1: #123a6b; --s2: #1757ac; --s3: #257de0; --s4: #519ced; --s5: #9dc8f7; --s6: #e3f0ff;
+    --on-light: #ffffff; --on-dark: #0b0b0b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 40px 24px 56px; }
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -0.015em; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 21px; line-height: 1.25; margin: 0 0 4px; text-wrap: balance; }
+h3 { font-size: 14px; margin: 24px 0 8px; }
+p { margin: 0; }
+.lead { max-width: 92ch; color: var(--muted); font-size: 17px; }
+.lead strong { color: var(--ink); font-weight: 600; }
+.controls { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; margin: 24px 0 8px; }
+.control > span, .control > label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+select, .segments { font: inherit; font-size: 14px; }
+select { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); max-width: 100%; }
+.segments { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.segments button { font: inherit; border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink); height: 34px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+.segments button:first-child { border-left: 0; }
+.segments button:hover { background: var(--soft); }
+.segments button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.segments button:focus-visible { outline-offset: -3px; }
+.note { font-size: 14px; color: var(--muted); min-height: 21px; margin-bottom: 20px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.map { position: relative; padding: 12px; }
+.map svg { display: block; width: 100%; height: auto; }
+.land { stroke: var(--edge); stroke-width: 1; stroke-linejoin: round; cursor: pointer; transition: fill 0.25s; }
+.land:hover { stroke: var(--ink); stroke-width: 1.6; }
+.chosen { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; pointer-events: none; }
+.dot { fill: var(--orange); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
+.value { font-size: 14px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; stroke-width: 3; stroke-linejoin: round; paint-order: stroke; }
+.value.small { font-size: 11px; }
+.legend { position: absolute; left: 20px; top: 18px; font-size: 13px; }
+.legend b { display: block; font-weight: 600; margin-bottom: 4px; }
+.legend div { display: flex; align-items: center; gap: 8px; line-height: 1.55; }
+.legend i { width: 16px; height: 11px; border-radius: 2px; flex: none; }
+.legend i.round { width: 12px; height: 12px; border-radius: 50%; margin: 0 2px; background: var(--orange); }
+.legend .gap { margin-top: 8px; }
+.panel { padding: 22px 24px 24px; }
+.big { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 18px 0 4px; }
+.big div { font-size: 14px; color: var(--muted); }
+.big strong { display: block; font-size: 34px; line-height: 1.15; color: var(--ink); font-weight: 650; letter-spacing: -0.02em; }
+.steps { display: grid; gap: 7px; font-size: 14px; }
+.step { display: grid; grid-template-columns: 9.6em 1fr 3.6em; gap: 10px; align-items: center; }
+.step .bar { position: relative; height: 18px; }
+.step .bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; min-width: 2px; }
+.step .bar u { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--grey); }
+.step output, td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.step.total { font-weight: 600; }
+.why { margin-top: 18px; font-size: 15px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 13px; }
+th, td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+th.n, td.n { padding-left: 14px; }
+.list { max-height: 520px; overflow: auto; margin-top: 14px; }
+.row { display: grid; grid-template-columns: 11.5em 1fr 3em; gap: 10px; align-items: center; width: 100%; font: inherit; font-size: 14px; text-align: left; border: 0; background: none; color: var(--ink); padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.row:hover { background: var(--soft); }
+.row span { position: relative; height: 12px; background: var(--soft); border-radius: 3px; }
+.row:hover span { background: var(--line); }
+.row i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--blue); }
+.row output { text-align: right; font-variant-numeric: tabular-nums; }
+.tip { position: fixed; z-index: 5; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.14); padding: 8px 11px; font-size: 13px; line-height: 1.4; max-width: 240px; }
+.tip strong { display: block; font-size: 16px; }
+.tip span { color: var(--muted); display: block; }
+details { margin-top: 24px; padding: 14px 20px; }
+summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+details .wide { overflow-x: auto; margin-top: 10px; }
+footer { margin-top: 28px; color: var(--muted); font-size: 14px; max-width: 78ch; }
+footer p + p { margin-top: 8px; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+@media (max-width: 860px) {
+  main { padding: 28px 16px 40px; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .segments { flex-wrap: wrap; }
+  .legend { position: static; margin: 4px 6px 10px; }
+  .step { grid-template-columns: 8.4em 1fr 3.4em; }
+}
+@media (prefers-reduced-motion: reduce) { .land { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>One country caps its gas price. Who else feels it?</h1>
+  <p class="lead">Power grids cross borders, and so do the effects of a policy. That is a problem when a study measures a policy by comparing countries. In this <strong>simulated</strong> European power market the true effect is known, so we can see how much of it a comparison finds. Click a country.</p>
+
+  <div class="controls">
+    <div class="control"><span id="l-view">Show</span><div class="segments" id="view" role="group" aria-labelledby="l-view"></div></div>
+    <div class="control" id="c-country"><label for="country">Country with the policy</label><select id="country"></select></div>
+    <div class="control"><label for="method">Compared with</label><select id="method"></select></div>
+    <div class="control"><span id="l-limits">Limits on the borders</span><div class="segments" id="limits" role="group" aria-labelledby="l-limits"></div></div>
+  </div>
+  <p class="note" id="note"></p>
+
+  <div class="layout">
+    <div class="card map">
+      <svg id="map" role="img" aria-label="Map of Europe. All values are in the table below."></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+    <section class="card panel" id="panel" aria-live="polite"></section>
+  </div>
+
+  <details class="card"><summary>All values as a table</summary><div class="wide" id="table"></div></details>
+
+  <footer>
+    <p>The policy is the 2022 gas price limit of Spain and Portugal, given to one country at a time. Values are means from July 2022 to June 2023. The market is a model: it follows real prices in most countries, but not in northern Norway and Sweden.</p>
+    <p>Built on work by PyPSA-Eur and PyPSA-Eur Backcast, with data from ENTSO-E and the World Bank. Map shapes: Electricity Maps and entsoe-py. The question comes from a study by Haro Ruiz, Schult and Wunder (2024).</p>
+  </footer>
+</main>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const DATA = /*DATA*/null;
+const LIMITS = [["limits_x0.5", "\u00d70.5"], ["limits_x0.75", "\u00d70.75"], ["main", "As planned"], ["limits_x1.5", "\u00d71.5"], ["limits_x2", "\u00d72"]];
+const VIEWS = [["one", "One country"], ["all", "All countries"]];
+const METHODS = {E1: "Direct neighbours", E2: "All other countries", E3: "Synthetic control, all countries", E4: "Synthetic control, no neighbours"};
+const DROP = [[0, "under 1"], [1, "1 to 5"], [5, "5 to 15"], [15, "15 to 30"], [30, "30 to 60"], [60, "over 60"]];
+const DROP_COLOR = ["--s0", "--s1", "--s2", "--s3", "--s5", "--s6"];
+const SHARE = [[-9, "under 25%"], [0.25, "25 to 50%"], [0.5, "50 to 75%"], [0.75, "75 to 90%"], [0.9, "over 90%"]];
+const SHARE_COLOR = ["--s1", "--s3", "--s4", "--s5", "--s6"];
+const state = {view: "one", country: "DE_LU", method: "E4", limits: "main"};
+
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "class" ? e.className = v : k.startsWith("on") ? e.addEventListener(k.slice(2), v) : e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+};
+const svg = (tag, attrs, text) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const num = (v, digits = 0) => {
+  const r = Number(v.toFixed(digits));
+  return (r < 0 ? "\u2212" : "") + Math.abs(r).toFixed(digits);
+};
+const plus = v => (Math.round(v) > 0 ? "+" : "") + num(v);
+const pct = v => num(100 * v) + "%";
+const step = (table, v) => table.reduce((k, row, i) => v >= row[0] ? i : k, 0);
+
+const now = () => DATA.results[state.limits];
+const members = c => c === DATA.pair ? ["ES", "PT"] : [c];
+const share = (c, m) => {
+  const r = now().countries[c], x = r.methods[m];
+  return r.used && x ? (r.true - x[1]) / r.true : null;
+};
+function weights(c, m) {
+  const others = Object.keys(DATA.map).filter(k => !members(c).includes(k));
+  const chosen = m === "E1" ? others.filter(k => DATA.near[c].includes(k)) : m === "E2" ? others : null;
+  if (chosen) return Object.fromEntries(chosen.map(k => [k, 1 / chosen.length]));
+  return ((now().weights[c] || {})[m]) || {};
+}
+const singles = () => Object.keys(DATA.map).sort((a, b) => DATA.names[a].localeCompare(DATA.names[b]));
+
+// ---------- controls ----------
+function segments(id, options, key) {
+  $(id).replaceChildren(...options.map(([value, label]) => el("button", {type: "button", "aria-pressed": String(state[key] === value), onclick: () => set({[key]: value})}, label)));
+}
+function controls() {
+  segments("view", VIEWS, "view");
+  segments("limits", LIMITS, "limits");
+  $("country").value = state.country;
+  $("method").value = state.method;
+  $("c-country").hidden = state.view === "all";
+  const text = {
+    "limits_x0.5": "Half the planned limits. Limits between \u00d70.5 and \u00d70.75 fit real prices best. Some northern zones run short of power here.",
+    "limits_x0.75": "Three quarters of the planned limits. Limits between \u00d70.5 and \u00d70.75 fit real prices best.",
+    "main": "The planned limits. They connect the grid more tightly than in reality: limits between \u00d70.5 and \u00d70.75 fit real prices best.",
+    "limits_x1.5": "A more connected grid than today: the policy spreads further.",
+    "limits_x2": "A much more connected grid than today: the policy spreads almost everywhere."};
+  $("note").textContent = text[state.limits];
+}
+
+// ---------- map ----------
+const lands = {};
+function drawMap() {
+  const root = $("map");
+  root.setAttribute("viewBox", `0 0 ${DATA.size[0]} ${DATA.size[1]}`);
+  const base = svg("g", {}), over = svg("g", {id: "over"});
+  for (const [c, m] of Object.entries(DATA.map)) {
+    const p = svg("path", {d: m.d, class: "land", "data-c": c});
+    p.addEventListener("click", () => { hideTip(); set({country: c, view: "one"}); });
+    p.addEventListener("pointermove", e => { if (e.pointerType !== "touch") showTip(e, c); });
+    p.addEventListener("pointerleave", hideTip);
+    lands[c] = p;
+    base.append(p);
+  }
+  root.append(base, over);
+}
+function paint() {
+  const over = $("over"), all = state.view === "all", mine = members(state.country);
+  over.replaceChildren();
+  const effect = now().effects[state.country];
+  for (const c of Object.keys(DATA.map)) {
+    let color;
+    if (all) { const s = share(c, state.method); color = s === null ? "--none" : SHARE_COLOR[step(SHARE, s)]; }
+    else color = DROP_COLOR[step(DROP, -effect[c])];
+    lands[c].style.fill = `var(${color})`;
+    if (all) {
+      const s = share(c, state.method), m = DATA.map[c];
+      if (s === null) continue;
+      const t = svg("text", {x: m.x, y: m.y, class: "value" + (m.small ? " small" : "")}, pct(s));
+      t.style.fill = step(SHARE, s) >= 2 ? "var(--on-dark)" : "var(--on-light)";
+      t.style.stroke = `var(${color})`;
+      over.append(t);
+    }
+  }
+  if (!all) {
+    for (const c of mine) over.append(svg("path", {d: DATA.map[c].d, class: "chosen"}));
+    for (const [c, w] of Object.entries(weights(state.country, state.method)))
+      if (w >= 0.01) over.append(svg("circle", {cx: DATA.map[c].x, cy: DATA.map[c].y, r: (4 + 20 * Math.sqrt(w)).toFixed(1), class: "dot"}));
+  }
+  const rows = (table, colors) => table.map((r, i) => { const k = el("i"); k.style.background = `var(${colors[i]})`; return el("div", {}, k, r[1]); });
+  const grey = el("i"); grey.style.background = "var(--none)";
+  $("legend").replaceChildren(...(all
+    ? [el("b", {}, "True effect left after the spillover"), ...rows(SHARE, SHARE_COLOR), el("div", {}, grey, "very small effect")]
+    : [el("b", {}, "Price falls by, \u20ac/MWh"), ...rows(DROP, DROP_COLOR), el("div", {class: "gap"}, el("i", {class: "round"}), "used in the comparison"), el("div", {}, "larger = more weight")]));
+}
+
+// ---------- tooltip ----------
+function showTip(e, c) {
+  const tip = $("tip"), kids = [];
+  if (state.view === "all") {
+    const s = share(c, state.method), r = now().countries[c];
+    kids.push(el("strong", {}, s === null ? "Very small effect" : pct(s) + " left"), el("span", {}, DATA.names[c]), el("span", {}, `True effect ${num(r.true, 1)} \u20ac/MWh`));
+  } else {
+    const v = now().effects[state.country][c], w = weights(state.country, state.method)[c], p = now().countries[c].price;
+    kids.push(el("strong", {}, `${num(v, 1)} \u20ac/MWh`), el("span", {}, `${DATA.names[c]} (${num(100 * v / p)}%)`));
+    if (members(state.country).includes(c)) kids.push(el("span", {}, "Has the policy"));
+    else if (w >= 0.001) kids.push(el("span", {}, `Weight in the comparison ${num(100 * w, w < 0.1 ? 1 : 0)}%`));
+  }
+  tip.replaceChildren(...kids);
+  tip.hidden = false;
+  const box = tip.getBoundingClientRect();
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - box.width - 8) + "px";
+  tip.style.top = Math.max(8, e.clientY - box.height - 12) + "px";
+}
+function hideTip() { $("tip").hidden = true; }
+
+// ---------- panel ----------
+function bars(parts) {
+  const ends = parts.flatMap(p => [p.from, p.to]).concat(0);
+  const low = Math.min(...ends), high = Math.max(...ends), at = v => 100 * (v - low) / (high - low || 1);
+  return el("div", {class: "steps"}, ...parts.map(p => {
+    const bar = el("i"), zero = el("u");
+    bar.style.cssText = `left:${at(Math.min(p.from, p.to))}%;width:${at(Math.max(p.from, p.to)) - at(Math.min(p.from, p.to))}%;background:var(${p.color})`;
+    zero.style.left = at(0) + "%";
+    return el("div", {class: "step" + (p.total ? " total" : "")}, el("span", {}, p.label), el("div", {class: "bar"}, zero, bar), el("output", {}, p.total ? num(p.value) : plus(p.value)));
+  }));
+}
+function onePanel() {
+  const c = state.country, r = now().countries[c], name = DATA.names[c], m = r.methods[state.method];
+  const out = [el("h2", {}, `Gas price cap in ${name}`)];
+  if (!r.used) {
+    out.push(el("p", {class: "why"}, `The cap changes the price here by less than 2 \u20ac/MWh. The country burns little gas for power, or its price is set by plants elsewhere. A share of almost nothing would mean little, so none is shown.`));
+    return out;
+  }
+  const [estimate, spill, ordinary] = m, t = r.true;
+  out.push(el("div", {class: "big"},
+    el("div", {}, "True effect", el("strong", {}, num(t)), "\u20ac/MWh"),
+    el("div", {}, "This comparison finds", el("strong", {}, num(estimate)), "\u20ac/MWh")));
+  out.push(el("h3", {}, "From the truth to the estimate"), bars([
+    {label: "True effect", from: 0, to: t, value: t, color: "--blue", total: true},
+    {label: "Spillover", from: t, to: t - spill, value: -spill, color: "--orange"},
+    {label: "Ordinary difference", from: t - spill, to: t - spill + ordinary, value: ordinary, color: "--grey"},
+    {label: "Estimate", from: 0, to: estimate, value: estimate, color: "--blue", total: true}]));
+  const s = share(c, state.method);
+  const verdict = s >= 0.9 ? "The spillover hides little here." : s >= 0.5 ? "The spillover hides a good part of the effect." : "The spillover hides most of the effect.";
+  out.push(el("p", {class: "why"}, `The cap also lowers prices in the comparison countries, by ${num(Math.abs(spill), 1)} \u20ac/MWh on weighted average. ${s < 0.005 ? "So nothing of the true effect is left." : `So ${pct(s)} of the true effect is left. ${verdict}`} The ordinary difference is what the comparison would show without any policy.`));
+  const w = Object.entries(weights(c, state.method)).sort((a, b) => b[1] - a[1]);
+  const equal = state.method === "E1" || state.method === "E2", top = w.filter(x => x[1] >= 0.01).slice(0, equal ? 8 : 6);
+  out.push(el("h3", {}, equal ? `Comparison countries, equal weights${w.length > top.length ? ` (${top.length} of ${w.length} shown)` : ""}` : "Comparison countries"),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Country"), el("th", {class: "n"}, "Weight"), el("th", {class: "n"}, "Price change there"))),
+      el("tbody", {}, ...top.map(([k, v]) => el("tr", {}, el("td", {}, DATA.names[k]), el("td", {class: "n"}, pct(v)), el("td", {class: "n"}, num(now().effects[c][k], 1)))))));
+  return out;
+}
+function allPanel() {
+  const rows = singles().map(c => [c, share(c, state.method)]).filter(r => r[1] !== null).sort((a, b) => b[1] - a[1]);
+  const v = rows.map(r => r[1]), n = v.length, mid = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
+  return [el("h2", {}, "How much of the true effect is left?"),
+    el("p", {class: "lead", style: "font-size:15px"}, `Each country is its own experiment. Compared with: ${METHODS[state.method].toLowerCase()}.`),
+    el("div", {class: "big"}, el("div", {}, "Typical country", el("strong", {}, pct(mid)), "of the true effect left"),
+      el("div", {}, "Spillover over 10%", el("strong", {}, String(v.filter(x => x < 0.9).length)), `of ${n} countries`)),
+    el("div", {class: "list"}, ...rows.map(([c, s]) => {
+      const bar = el("i"); bar.style.width = Math.max(0, Math.min(1, s)) * 100 + "%";
+      return el("button", {type: "button", class: "row", onclick: () => set({country: c, view: "one"})}, DATA.names[c], el("span", {}, bar), el("output", {}, pct(s)));
+    }))];
+}
+function table() {
+  const head = state.view === "all" ? ["Country", "True effect", "Estimate", "Share left"] : ["Country", "Price change", "Price without the policy", "Weight in the comparison"];
+  const w = weights(state.country, state.method);
+  const body = singles().map(c => {
+    const r = now().countries[c];
+    if (state.view === "all") { const s = share(c, state.method); return [DATA.names[c], num(r.true, 1), num(r.methods[state.method][0], 1), s === null ? "\u2013" : pct(s)]; }
+    return [DATA.names[c], num(now().effects[state.country][c], 1), num(r.price, 1), w[c] ? num(100 * w[c], 1) + "%" : "\u2013"];
+  });
+  $("table").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", i ? {class: "n"} : {}, h)))),
+    el("tbody", {}, ...body.map(r => el("tr", {}, ...r.map((x, i) => el("td", i ? {class: "n"} : {}, x)))))));
+}
+
+// ---------- state ----------
+function render() {
+  controls();
+  paint();
+  $("panel").replaceChildren(...(state.view === "all" ? allPanel() : onePanel()));
+  table();
+}
+function set(change) {
+  Object.assign(state, change);
+  history.replaceState(null, "", "#" + new URLSearchParams(state));
+  render();
+}
+function fromAddress() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  const ok = {view: VIEWS.map(v => v[0]), limits: LIMITS.map(v => v[0]), method: Object.keys(METHODS), country: Object.keys(DATA.names)};
+  for (const k in ok) if (ok[k].includes(q.get(k))) state[k] = q.get(k);
+}
+$("country").append(...[...singles(), DATA.pair].sort((a, b) => DATA.names[a].localeCompare(DATA.names[b])).map(c => el("option", {value: c}, DATA.names[c] + (c === DATA.pair ? " (the real case)" : ""))));
+$("method").append(...Object.entries(METHODS).map(([k, v]) => el("option", {value: k}, v)));
+$("country").addEventListener("change", e => set({country: e.target.value}));
+$("method").addEventListener("change", e => set({method: e.target.value}));
+addEventListener("hashchange", () => { fromAddress(); render(); });
+fromAddress();
+drawMap();
+render();
+</script>
+</body>
+</html>
