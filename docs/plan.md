@@ -116,3 +116,9 @@ Written after downloading and inspecting the data, and before comparing any simu
 | Fuel prices | One monthly price for all zones: World Bank gas, South African coal and Brent oil. Lignite is constant | No daily or national prices in the data |
 
 **One more source.** The World Bank prices are in US dollars. The monthly euro exchange rates come from the European Central Bank and are stored in `data/ecb_usd_per_eur.csv`.
+
+**Result of the test (25 December 2026).** Passed: 0.704 and 19.7%. Details are in [model_check.md](model_check.md).
+
+**Decided after the test and before any policy run**
+- A country with several zones gets one price, the mean of its zones weighted by demand.
+- The model fails in northern Norway and northern Sweden. The main result keeps both countries, as planned. An extra check (6) leaves both out, as countries with the policy and as comparison countries, and is reported next to the main result.
