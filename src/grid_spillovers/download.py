@@ -47,7 +47,8 @@ def main():
             assert row["sha256"] == source["notes"].split("sha256 ")[1][:64], f"{row['file']} differs from its published hash"
         if row["file"] in known and known[row["file"]]["sha256"] != row["sha256"]:
             print("WARNING: changed since the manifest was written:", row["file"])
-    if not MANIFEST.exists():
+    if any(r["file"] not in known for r in rows):  # add new files, keep the old lines as they are
+        rows = [known.get(r["file"], r) for r in rows]
         with open(MANIFEST, "w", newline="") as f:
             w = csv.DictWriter(f, rows[0]); w.writeheader(); w.writerows(rows)
     unpacked = RAW / "backcast"
@@ -55,7 +56,7 @@ def main():
         with tarfile.open(RAW / "dashboard-cache.tar.gz") as t:
             t.extractall(unpacked, filter="data")
     for row in rows:
-        print(f"{row['file']:36}{row['bytes'] / 1e6:8.1f} MB  {row['sha256'][:12]}")
+        print(f"{row['file']:36}{int(row['bytes']) / 1e6:8.1f} MB  {row['sha256'][:12]}")
 
 
 if __name__ == "__main__":

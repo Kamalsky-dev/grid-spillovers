@@ -28,6 +28,14 @@ def test_typical_share_matches_summary(shown, limits):
     assert (shares < 0.9).sum() == SUMMARY.loc[limits, "E4_spillover_over_10"]
 
 
+def test_percentages_round_like_the_result_file(shown):
+    e = pd.read_csv(ROOT / "results" / "estimates.csv")
+    for r in e[e.scenario.isin(LIMITS) & e.used].itertuples():
+        on_page = shown[r.scenario]["countries"][r.country]
+        share = (on_page["true"] - on_page["methods"][r.method][1]) / on_page["true"]
+        assert math.floor(100 * share + 0.5) == math.floor(100 * r.share + 0.5), (r.scenario, r.country, r.method)
+
+
 @pytest.mark.parametrize("limits", LIMITS)
 def test_every_country_adds_up(shown, limits):
     for c, r in shown[limits]["countries"].items():
@@ -52,6 +60,16 @@ def test_page_loads_nothing_from_the_web():
     addresses = set(re.findall(r"https?://[^\s\"'<)]+", TEMPLATE))
     assert addresses == {"http://www.w3.org/2000/svg"}  # a name, not a download
     assert not re.search(r"<link|<script[^>]+src|@import|url\(|fetch\(", TEMPLATE)
+
+
+def test_built_page_is_up_to_date(shown):
+    built = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    before, after = TEMPLATE.split("/*DATA*/null")
+    assert built.startswith(before) and built.endswith(after)
+    data = json.loads(built[len(before):len(built) - len(after)])
+    assert data["results"] == json.loads(json.dumps(shown))
+    assert set(data["map"]) | {page.PAIR} == set(data["names"])
+    assert all(m["d"].startswith("M") for m in data["map"].values())
 
 
 def test_labels_match_the_methods_and_limits():

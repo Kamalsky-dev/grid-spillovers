@@ -129,7 +129,8 @@ def main():
     link = connection(d["limits"], d["load"])
     out["connection"] = out.country.map(link)
     folder = ROOT / "results"
-    out.drop(columns="weights").round(4).to_csv(folder / "estimates.csv", index=False, lineterminator="\n")
+    digits = {c: 6 if c == "share" else 4 for c in out.select_dtypes("number")}
+    out.drop(columns="weights").round(digits).to_csv(folder / "estimates.csv", index=False, lineterminator="\n")
     summary(out).round(6).to_csv(folder / "summary.csv", index=False, lineterminator="\n")
     w = out[out.scenario.isin(LIMITS) & out.method.isin(["E3", "E4"])]
     long = [(r.scenario, r.country, r.method, k, v) for r in w.itertuples() for k, v in r.weights.items() if v >= 0.001]

@@ -3,5 +3,3 @@ __pycache__/
 .pytest_cache/
 data/raw/
 data/derived/
-# Built by grid_spillovers.page. Not in Git while the map shapes are under AGPL.
-docs/index.html

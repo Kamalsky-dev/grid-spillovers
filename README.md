@@ -15,14 +15,14 @@ It uses a model of the European electricity market. In a model the policy can be
 These are results for a simulated market, not for the real one. We did not find a study that does this, but our search was limited.
 
 ## Interactive page
-Click a country to give it the gas price cap and see where the price falls, and how much of the effect each comparison finds. It is one file that loads nothing from the web. Build it, then open `docs/index.html`:
+Click a country to give it the gas price cap and see where the price falls, and how much of the effect each comparison finds. It is one file, [docs/index.html](docs/index.html), that loads nothing from the web. Download it and open it in a browser. To build it again:
 
 ```
 PYTHONPATH=src python -m grid_spillovers.page                  # Linux, macOS, Git Bash
 $env:PYTHONPATH = "src"; python -m grid_spillovers.page       # Windows PowerShell
 ```
 
-This needs the map shapes from the raw data. The built page is not in this repository yet, because those shapes come partly from Electricity Maps, under the AGPL licence.
+This needs the raw data for the grid and the country shapes, which are from Natural Earth (public domain).
 
 **Status:** main results and the interactive page are done.
 

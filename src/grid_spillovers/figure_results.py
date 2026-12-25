@@ -25,8 +25,8 @@ NAMES = {"AL": "Albania", "AT": "Austria", "BA": "Bosnia and Herzegovina", "BE":
          "ME": "Montenegro", "MK": "North Macedonia", "NL": "Netherlands", "NO": "Norway", "PL": "Poland",
          "PT": "Portugal", "RO": "Romania", "RS": "Serbia", "SE": "Sweden", "SI": "Slovenia", "SK": "Slovakia",
          "XK": "Kosovo", PAIR: "Spain and Portugal"}
-MOVE = {"NO": (-250, -480), "SE": (-60, -330), "FI": (0, -180), "HR": (180, 78), "GB": (45, -130), "FR": (20, 20),
-        "GR": (15, 25), "IT": (-60, 130), "DK": (-60, 0), "PT": (22, 0), "MK": (0, 0), "NL": (15, 0)}  # km
+MOVE = {"NO": (-250, -480), "SE": (-60, -330), "FI": (0, -180), "HR": (180, 78), "GB": (30, -130), "FR": (20, 20),
+        "GR": (15, 25), "IT": (-60, 130), "DK": (-25, 0), "PT": (22, 0), "MK": (0, 0), "NL": (15, 0)}  # km
 
 
 def style():
@@ -57,7 +57,7 @@ def share_map(share, path):
     keys = [Patch(color=s[1], label=s[2]) for s in STEPS] + [Patch(color=LAND, label="no or very small effect")]
     ax.legend(handles=keys, loc="upper left", bbox_to_anchor=(0.01, 0.90), frameon=False, fontsize=9.5, handlelength=1.2,
               title="Share left after the spillover", alignment="left", title_fontproperties={"weight": "semibold", "size": 9.5})
-    fig.text(0.03, 0.015, "Simulated by grid-spillovers. Shapes: PyPSA-Eur. Each country is a separate experiment.", color=MUTED, fontsize=8.5)
+    fig.text(0.03, 0.015, "Simulated by grid-spillovers. Shapes: Natural Earth. Each country is a separate experiment.", color=MUTED, fontsize=8.5)
     fig.subplots_adjust(left=0.01, right=0.99, top=0.90, bottom=0.03)
     fig.savefig(path, dpi=160, facecolor="white")
 
