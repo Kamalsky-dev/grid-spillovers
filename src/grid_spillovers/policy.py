@@ -23,6 +23,7 @@ SCENARIOS = {  # name: (options of the model, policy)
     "subsidy_20": ({}, {"kind": "subsidy", "share": 0.2}),
     "elastic_demand": ({"elasticity": 0.05}, {"kind": "cap"}),
     "free_oil": ({"free_oil": True}, {"kind": "cap"}),
+    "limits_x0.75": ({"limit_scale": 0.75}, {"kind": "cap"}),  # added after the other runs, see docs/results.md
 }
 
 

@@ -5,6 +5,7 @@ Run after policy.py: python -m grid_spillovers.estimate
 import numpy as np
 import pandas as pd
 from scipy.optimize import nnls
+from scipy.stats import spearmanr
 
 from .inputs import DERIVED, ROOT, load_inputs
 from .policy import FIRST_POLICY_WEEK, PAIR, SCENARIOS, country, groups
@@ -95,6 +96,25 @@ def estimates(table, demand, near, frequency="W-SUN", leave_out=()):
     return pd.DataFrame(rows)
 
 
+def summary(out):
+    """One row per scenario. Medians are across countries, without the pair Spain and Portugal."""
+    rows = []
+    for name, t in out.groupby("scenario", sort=False):
+        used = t[t.used & (t.country != PAIR)]
+        share = used.pivot(index="country", columns="method", values="share")
+        size = (used.estimate / used.true - 1).abs().groupby(used.method).median()
+        link = used.drop_duplicates("country").set_index("country").connection
+        rho, p = spearmanr(link.reindex(share.index), share.E4)
+        pair = t[t.country == PAIR].set_index("method")
+        rows.append({"scenario": name, "countries": len(share), **{f"share_{m}": share[m].median() for m in METHODS},
+                     **{f"miss_{m}": size[m] for m in METHODS},  # |estimate / true effect - 1|
+                     "E4_better_than_E3": int((share.E4 > share.E3).sum()), "E4_spillover_over_10": int((share.E4 < 0.9).sum()),
+                     "H1_rank_correlation": rho, "H1_p": p, "iberia_true": pair.true["E4"],
+                     "iberia_percent": 100 * pair.true["E4"] / pair.price_without["E4"], "iberia_estimate_E4": pair.estimate["E4"],
+                     "iberia_spillover_percent_E4": 100 * (1 - pair.share["E4"])})
+    return pd.DataFrame(rows)
+
+
 def main():
     d = load_inputs()
     demand, near = d["load"].mean(), neighbours(d["limits"])
@@ -109,6 +129,7 @@ def main():
     out["connection"] = out.country.map(link)
     folder = ROOT / "results"
     out.drop(columns="weights").round(4).to_csv(folder / "estimates.csv", index=False, lineterminator="\n")
+    summary(out).round(6).to_csv(folder / "summary.csv", index=False, lineterminator="\n")
     w = out[(out.scenario == "main") & out.method.isin(["E3", "E4"])]
     long = [(r.country, r.method, k, v) for r in w.itertuples() for k, v in r.weights.items() if v >= 0.001]
     pd.DataFrame(long, columns=["country", "method", "compared_with", "weight"]).to_csv(
@@ -120,6 +141,4 @@ def main():
 
 
 if __name__ == "__main__":
-    out = main()
-    m = out[(out.scenario == "main") & out.used]
-    print(m.pivot(index="country", columns="method", values="share").round(2).to_string())
+    print(summary(main()).set_index("scenario").round(3).T.to_string())

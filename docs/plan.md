@@ -137,3 +137,5 @@ Written before any policy run on real data.
 - **Connection (H1):** limits towards other countries, July 2022 to June 2023. Spain and Portugal together are not counted in the rank correlation, because each is already in it alone.
 - **Check 4:** the reaction to the price is built from small steps of demand around the demand and price without the policy. Prices below 10 EUR/MWh count as 10.
 - **Check 6** also leaves Norway and Sweden out of the averages and the synthetic controls.
+
+**Added after the policy runs (25 December 2026).** The planned check with other border limits showed that the answer depends on them. Two things were added, and are marked as added in [results.md](results.md): a run with limits x0.75, and a comparison of how often neighbours have the same price in reality and in the model. The model and the main result were not changed.
