@@ -1,6 +1,6 @@
 # Related work
 
-Checked on 25 December 2026 with web searches. Papers marked * were opened and read in part. The others are known only from search results and must be read before they are cited in a report.
+Checked on 25 December 2026 with web searches. Papers marked * were opened and read in part. The others are known only from search results.
 
 ## What already exists
 | Work | What it did | What we take from it |
@@ -19,4 +19,4 @@ Checked on 25 December 2026 with web searches. Papers marked * were opened and r
 ## What we did not find
 No study was found that uses a power market model with a known true effect to test these comparisons across European countries. The searches covered simulated markets with difference-in-differences or synthetic control, the Iberian cap, cross-border spillovers and interference in markets.
 
-This is a limited search, not proof. The project does not call itself new. The safe wording is: "We did not find a study that does this."
+This was a limited search, so such a study may exist.

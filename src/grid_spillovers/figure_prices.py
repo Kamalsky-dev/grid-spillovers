@@ -40,7 +40,7 @@ def main():
                  x=0.012, y=0.985, ha="left", fontsize=14, fontweight="semibold")
     fig.text(0.012, 0.912, "Monthly mean day-ahead price, EUR/MWh", color=MUTED)
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper right", bbox_to_anchor=(0.995, 0.945), ncols=2, frameon=False)
-    fig.text(0.012, 0.012, "Observed: ENTSO-E, packed by PyPSA-Eur Backcast. Simulated: this project.", color=MUTED, fontsize=8.5)
+    fig.text(0.012, 0.012, "Observed: ENTSO-E Transparency Platform, prepared by PyPSA-Eur Backcast. Simulated: this project.", color=MUTED, fontsize=8.5)
     fig.tight_layout(rect=(0, 0.03, 1, 0.91), h_pad=1.6)
     fig.savefig(ROOT / "docs" / "figures" / "prices.png", dpi=160, facecolor="white")
 

@@ -83,3 +83,9 @@ def test_grid_strength():
     assert between.sum() == 6
     below = (other["limits_x0.5"] - other.observed)[~between]
     assert len(below) == 2 and below.between(0, 0.03).all()
+
+
+def test_model_check_in_readme():
+    a = pd.read_csv(ROOT / "results" / "accuracy_2022_first_test.csv")
+    assert f"a correlation of {a.daily_correlation.median():.3f}" in README
+    assert f"an error of {a.monthly_error.median():.1%}" in README

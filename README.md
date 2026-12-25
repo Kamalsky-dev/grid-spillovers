@@ -2,7 +2,7 @@
 
 Studies often measure an energy policy by comparing the country that has it with countries that do not. European grids are connected, so a policy in one country also changes prices elsewhere. This project measures how much that distorts the comparison.
 
-It uses a model of the European electricity market. In a model the policy can be switched on and off under the same weather, so its true effect is known. Standard statistical methods are then given only the prices, and their answer is compared with the truth.
+It simulates the European electricity market, hour by hour. In a simulation the policy can be switched on and off under the same weather, so its true effect is known. Standard statistical methods are then given only the prices, and their answer is compared with the truth.
 
 ![Share of the true effect left after the spillover, by country](docs/figures/map.png)
 
@@ -15,21 +15,72 @@ It uses a model of the European electricity market. In a model the policy can be
 These are results for a simulated market, not for the real one. We did not find a study that does this, but our search was limited.
 
 ## Interactive page
-Click a country to give it the gas price cap and see where the price falls, and how much of the effect each comparison finds. It is one file, [docs/index.html](docs/index.html), that loads nothing from the web. Download it and open it in a browser. To build it again:
+Click a country to give it the gas price cap. The page shows where prices fall and how much of the effect each comparison finds.
 
-```
-PYTHONPATH=src python -m grid_spillovers.page                  # Linux, macOS, Git Bash
-$env:PYTHONPATH = "src"; python -m grid_spillovers.page       # Windows PowerShell
-```
+![The interactive page with the gas price cap in Germany and Luxembourg](docs/figures/page.png)
 
-This needs the raw data for the grid and the country shapes, which are from Natural Earth (public domain).
+It is one file, [docs/index.html](docs/index.html), that loads nothing from the web. Download it and open it in a browser.
 
-**Status:** main results and the interactive page are done.
+## How it works
+1. **Market.** 47 price zones in 33 countries, January 2021 to June 2023. For every hour, a linear program finds the cheapest way to meet demand. The price is the cost of one more unit of power.
+2. **Policy.** One country at a time gets the gas price cap that Spain and Portugal had from June 2022. The change in its price is the true effect.
+3. **Comparison.** Four methods estimate the effect from prices alone: difference-in-differences and synthetic control, each with and without some countries.
+4. **Error.** The gap between estimate and truth splits exactly into a spillover and an ordinary difference between countries.
+
+## How far to trust it
+- The market model was tested once against real 2022 prices, with limits set in advance. It passed narrowly: a correlation of 0.704 (at least 0.70 was needed) and an error of 19.7% (at most 25%). One mistake found by the test was then corrected, and both versions are reported.
+- It fails in northern Norway and northern Sweden, and the price peak of summer 2022 is too low.
+- The planned border limits are too generous, so the planned numbers exaggerate the spillover.
+- It is one policy in one unusual period.
 
 ## Read more
-- [Results](docs/results.md), with all checks and limits
-- [Model check](docs/model_check.md): simulated against real prices, with what goes wrong
-- [Plan](docs/plan.md), committed before any real data was downloaded. Later additions are dated
-- [Related work](docs/related_work.md) that this builds on
-- [Data files](data/sources.csv) and their licences. The raw files are not in this repository. Euro exchange rates come from the European Central Bank ([file](data/ecb_usd_per_eur.csv))
-- [Prototype](prototype/README.md) on invented data
+| | |
+|---|---|
+| [Results](docs/results.md) | All numbers, checks and limits |
+| [Model check](docs/model_check.md) | Simulated against real prices, with what goes wrong |
+| [Plan](docs/plan.md) | Committed before any real data was downloaded. Later additions are dated |
+| [Related work](docs/related_work.md) | What this builds on |
+| [Prototype](prototype/README.md) | The first test of the idea, on invented data |
+
+## Run it
+This needs Python 3.12. In PowerShell, from the main folder:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pytest
+```
+
+The tests take a few seconds and need no data. To repeat everything from the raw data (170 MB to download):
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m grid_spillovers.download
+python -m grid_spillovers.inputs
+python -m grid_spillovers.policy
+python -m grid_spillovers.estimate
+python -m grid_spillovers.figure_results
+python -m grid_spillovers.page
+```
+
+On Linux or macOS, use `source .venv/bin/activate` and `export PYTHONPATH=src`. The policy step solves about 130 weeks for each of nine versions of the market, and each version takes a few minutes on a laptop with six cores. The model check and the border check have their own commands in [model_check.md](docs/model_check.md) and [results.md](docs/results.md).
+
+| Folder | Contents |
+|---|---|
+| `src/grid_spillovers/` | Market model, policy runs, estimates, figures and page |
+| `results/` | Every number as CSV |
+| `docs/` | Texts, figures and the interactive page |
+| `tests/` | Checks of the model (also against PyPSA), the estimates, and the numbers in the texts |
+| `data/` | List of sources with hashes, and exchange rates |
+
+## Credit and licences
+The code is under the [MIT licence](LICENSE). The data belong to their owners. The raw files are not in this repository; [sources.csv](data/sources.csv) says where each one comes from.
+
+- **Electricity data.** Prices, demand, generation and exchanges come from the [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/), in the version prepared by [PyPSA-Eur Backcast](https://github.com/open-energy-transition/pypsa-eur-backcast). Only averages and results calculated from them are shown here. ENTSO-E has no part in this project and does not endorse it.
+- **Power plants and technology data.** [powerplantmatching](https://github.com/PyPSA/powerplantmatching) and [technology-data](https://github.com/PyPSA/technology-data), CC BY 4.0. Several modelling rules follow [PyPSA-Eur](https://github.com/PyPSA/pypsa-eur), and the model is checked against [PyPSA](https://github.com/PyPSA/PyPSA).
+- **Fuel prices.** World Bank Commodity Markets, CC BY 4.0.
+- **Carbon price.** [Instrat](https://energy-api.instrat.pl/).
+- **Exchange rates.** European Central Bank ([file](data/ecb_usd_per_eur.csv)).
+- **Map shapes.** [Natural Earth](https://www.naturalearthdata.com/), public domain.
+- **The question** comes from Haro Ruiz, Schult and Wunder (2024), who left France out for this reason.

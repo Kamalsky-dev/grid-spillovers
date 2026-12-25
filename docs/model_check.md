@@ -40,6 +40,8 @@ Coal and lignite plants were already limited to the month's highest observed out
 The simulated market is close enough to be useful, but it is not the real one. We compare simulations with each other, and there the true effect is known.
 
 ## Run it again
+Set up as described in the [README](../README.md#run-it), then:
+
 ```
 python -m grid_spillovers.download
 python -m grid_spillovers.inputs

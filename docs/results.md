@@ -94,10 +94,12 @@ The model itself was not changed after this check. [All borders](../results/coup
 ## Files
 [All estimates](../results/estimates.csv), [summary](../results/summary.csv), [effect of each policy on each country](../results/effects.csv), [synthetic control weights](../results/synthetic_weights.csv).
 
+Set up as described in the [README](../README.md#run-it), then:
+
 ```
 python -m grid_spillovers.policy
 python -m grid_spillovers.estimate
-for s in 0.5 0.75 1 1.5 2; do python -m grid_spillovers.coupling $s; done
+python -m grid_spillovers.coupling 0.5     # then the same with 0.75, 1, 1.5 and 2
 python -m grid_spillovers.coupling
 python -m grid_spillovers.figure_results
 ```
