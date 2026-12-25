@@ -90,3 +90,29 @@ The model's effect for Iberia is shown beside published estimates: about -40% (H
 ## Seen before writing this plan
 - The prototype on invented data. H1 is therefore partly informed by it.
 - Published descriptions of other models' accuracy, which guided the two thresholds.
+
+---
+
+## Additions of 25 December 2026
+Written after downloading and inspecting the data, and before comparing any simulated price with an observed one. While inspecting the data I saw the yearly mean of the observed prices in each zone.
+
+**Development and test.** The model may be changed after comparing it with prices of **2021**. Prices of **2022** are then compared once, with the thresholds above. Any change after that is reported as such.
+
+**How the two thresholds are calculated.** Zones with observed prices, without duplicates. Correlation: daily mean prices of 2022, one value per zone, then the median. Error: |simulated - observed| / observed for each monthly mean, averaged over the 12 months of a zone, then the median across zones.
+
+**Details the plan left open**
+
+| Topic | Rule | Reason |
+|---|---|---|
+| Missing hours | Gaps up to 24 hours are interpolated. Longer gaps, and zones that report nothing (Great Britain, Albania, southern Sweden in 2021), use the output simulated by PyPSA-Eur Backcast | Not in the ENTSO-E data |
+| Unreported output | Demand minus reported output minus net imports, averaged per month and hour of the day, is added as fixed output. Pumping is estimated from turbine output / 0.75 | Several countries report only part of their output. Dutch solar, for example, is almost absent |
+| Border limits | The source fills unpublished limits in Central Europe with the month's largest exchange. These are found by that pattern and replaced by the 99th percentile, as planned | A limit copied from the flow would hide spillovers |
+| Coal and lignite plants | At most the month's highest observed output | Outages and coal shortages |
+| All fossil plants | At least the month's lowest observed output | Heat supply and similar duties |
+| Efficiency | Listed value, otherwise estimated from the construction year with the PyPSA-Eur rule | Only a few plants have a listed value |
+| Plant classes | 6 gas, 4 coal, 3 lignite and 2 oil classes per zone, by efficiency | Keeps the program small |
+| Pumped hydro | Highest observed output, 8 hours of storage, 75% efficiency | Storage size is an assumption |
+| Too much or too little power | Surplus can be thrown away for free, so prices are never negative. A shortage costs 4,000 EUR/MWh | Keeps every week solvable |
+| Fuel prices | One monthly price for all zones: World Bank gas, South African coal and Brent oil. Lignite is constant | No daily or national prices in the data |
+
+**One more source.** The World Bank prices are in US dollars. The monthly euro exchange rates come from the European Central Bank and are stored in `data/ecb_usd_per_eur.csv`.

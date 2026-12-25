@@ -1,0 +1,9 @@
+numpy
+pandas
+pyarrow
+scipy
+openpyxl
+matplotlib
+pytest
+pypsa
+highspy
